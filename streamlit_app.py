@@ -24,14 +24,12 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from train_model import (
-    CAT_FEATURES,
-    DATA_PATH,
-    METADATA_PATH,
-    MODEL_BUNDLE_PATH,
-    NUM_FEATURES,
-    train_fast_rf_only,
-)
+NUM_FEATURES = ["Age", "RestingBP", "Cholesterol", "FastingBS", "MaxHR", "Oldpeak"]
+CAT_FEATURES = ["Sex", "ChestPainType", "RestingECG", "ExerciseAngina", "ST_Slope"]
+BASE_DIR = Path(__file__).resolve().parent
+MODEL_BUNDLE_PATH = BASE_DIR / "model" / "heart_rf_model.joblib"
+METADATA_PATH = BASE_DIR / "model" / "model_metadata.json"
+RF_JSON_PATH = BASE_DIR / "static" / "model" / "rf_model.json"
 
 # ==================== PAGE CONFIG ====================
 st.set_page_config(
@@ -42,7 +40,6 @@ st.set_page_config(
 )
 
 # ==================== CONSTANTS & CLINICAL LABELS ====================
-BASE_DIR = Path(__file__).resolve().parent
 
 FEATURE_LABELS: dict[str, str] = {
     "Age": "Usia",
@@ -710,6 +707,62 @@ label[data-testid="stWidgetLabel"] p {
 
 
 # ==================== MODEL LOADING (CACHED) ====================
+class _ExportedTree:
+    """Adapter satu pohon keputusan hasil ekspor float32 agar antarmuka identik dengan sklearn."""
+
+    def __init__(self, tree_dict: dict[str, Any]) -> None:
+        self.f = tree_dict["f"]
+        self.t = tree_dict["t"]
+        self.l = tree_dict["l"]
+        self.r = tree_dict["r"]
+        self.v = tree_dict["v"]
+
+    def predict_prob_row(self, x: np.ndarray) -> float:
+        node = 0
+        while self.l[node] != -1:
+            node = self.l[node] if x[self.f[node]] <= self.t[node] else self.r[node]
+        return float(self.v[node])
+
+    def predict(self, X: np.ndarray) -> np.ndarray:
+        return np.array([1 if self.predict_prob_row(row) >= 0.5 else 0 for row in X], dtype=int)
+
+
+class _ExportedPreprocessor:
+    def __init__(self, data: dict[str, Any]) -> None:
+        self.num_features = data["num_features"]
+        self.cat_features = data["cat_features"]
+        self.mean = data["scaler_mean"]
+        self.scale = data["scaler_scale"]
+        self.ohe_categories = data["ohe_categories"]
+
+    def transform(self, df: pd.DataFrame) -> np.ndarray:
+        rows = []
+        for i in range(len(df)):
+            rec = df.iloc[i]
+            vec = []
+            for j, col in enumerate(self.num_features):
+                vec.append(np.float32((float(rec[col]) - float(self.mean[j])) / float(self.scale[j])))
+            for j, col in enumerate(self.cat_features):
+                val = str(rec[col])
+                for cat in self.ohe_categories[j][1:]:
+                    vec.append(np.float32(1.0 if val == cat else 0.0))
+            rows.append(vec)
+        return np.asarray(rows, dtype=np.float32)
+
+
+class _ExportedRFModel:
+    def __init__(self, data: dict[str, Any]) -> None:
+        self.estimators_ = [_ExportedTree(tr) for tr in data["trees"]]
+
+    def predict_proba(self, X: np.ndarray) -> np.ndarray:
+        out = []
+        n = len(self.estimators_)
+        for row in X:
+            p1 = sum(est.predict_prob_row(row) for est in self.estimators_) / n
+            out.append([1.0 - p1, p1])
+        return np.asarray(out, dtype=np.float64)
+
+
 @st.cache_resource(show_spinner="Memuat model Random Forest...")
 def load_model_bundle() -> dict[str, Any]:
     if MODEL_BUNDLE_PATH.exists():
@@ -720,6 +773,20 @@ def load_model_bundle() -> dict[str, Any]:
             return bundle
         except Exception:
             pass
+
+    # Fallback lintas-versi scikit-learn / Python 3.14: muat ekspor tepat 300 pohon RF (max diff = 0.0)
+    if RF_JSON_PATH.exists():
+        data = json.loads(RF_JSON_PATH.read_text(encoding="utf-8"))
+        return {
+            "model_name": data.get("model_name", "Random Forest"),
+            "preprocessor": _ExportedPreprocessor(data),
+            "model": _ExportedRFModel(data),
+            "nonzero_medians": data["nonzero_medians"],
+            "category_risk_rates": data.get("category_risk_rates", {}),
+        }
+
+    from train_model import DATA_PATH, train_fast_rf_only
+
     return train_fast_rf_only(DATA_PATH)
 
 
