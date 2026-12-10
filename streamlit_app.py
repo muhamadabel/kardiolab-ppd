@@ -1467,9 +1467,9 @@ def main() -> None:
 
                 na1, na2, na3 = st.columns(3)
                 with na2:
-                    bp_unknown = st.checkbox("TD belum diukur (median)", key="bp_unknown")
+                    bp_unknown = st.checkbox("TD N/A (median)", key="bp_unknown")
                 with na3:
-                    chol_unknown = st.checkbox("Kol. belum cek (median)", key="chol_unknown")
+                    chol_unknown = st.checkbox("Kol. N/A (median)", key="chol_unknown")
 
                 fbs_ui = st.segmented_control(
                     "Gula Darah Puasa (FastingBS)", ["Normal (≤ 120)", "Tinggi (> 120)"], key="FastingBS"
