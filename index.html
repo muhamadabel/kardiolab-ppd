@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KardioLab — Skrining Risiko Penyakit Jantung</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Navigasi Minimalis -->
+  <header class="topbar no-print">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 28 20" fill="none" aria-hidden="true">
+          <path d="M1 11h5.2l2.4-7.5 3.4 13.5 3.1-9.2 2 3.2H27" stroke="#9F1239" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-name">KardioLab</span>
+        <span class="brand-sep">/</span>
+        <span class="brand-sub">PPD Kel. 4</span>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Navigasi">
+        <button class="nav-tab active" data-tab="screening" role="tab" aria-selected="true">Skrining</button>
+        <button class="nav-tab" data-tab="batch" role="tab" aria-selected="false">Batch CSV</button>
+        <button class="nav-tab" data-tab="history" role="tab" aria-selected="false">
+          Riwayat <span class="tab-count" id="history-count">0</span>
+        </button>
+        <button class="nav-tab" data-tab="model" role="tab" aria-selected="false">Evaluasi Model</button>
+      </nav>
+
+      <div class="model-readout" id="header-model-text" title="Model aktif">RF-300 · 89,1%</div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- ==================== TAB 1: SKRINING ==================== -->
+    <section class="tab-panel active" id="tab-screening">
+      <div class="page-head no-print">
+        <div>
+          <h1>Skrining Risiko Jantung</h1>
+          <p class="lead">Penilaian probabilitas penyakit jantung berbasis tanda vital, gejala angina, dan parameter EKG.</p>
+        </div>
+        <div class="sample-strip">
+          <span class="sample-label">Uji contoh:</span>
+          <div id="preset-buttons" class="sample-buttons"></div>
+          <button type="button" class="text-btn" id="btn-reset-form">Reset</button>
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <!-- Lembar Input Klinis -->
+        <form id="screening-form" class="sheet intake-sheet no-print" novalidate>
+          <!-- 01 -->
+          <div class="sheet-section">
+            <div class="section-kicker">01 / Data Pasien &amp; Lab Dasar</div>
+
+            <div class="grid-12">
+              <div class="field col-7">
+                <label for="patient_name">Nama / No. RM <span class="opt">opsional</span></label>
+                <input type="text" id="patient_name" name="patient_name" placeholder="Tn. Ahmad / RM-041" maxlength="100" />
+              </div>
+
+              <div class="field col-5">
+                <label>Jenis Kelamin</label>
+                <div class="seg-group">
+                  <label class="seg-item"><input type="radio" name="Sex" value="M" checked /><span>Laki-laki</span></label>
+                  <label class="seg-item"><input type="radio" name="Sex" value="F" /><span>Perempuan</span></label>
+                </div>
+              </div>
+
+              <div class="field col-4">
+                <label for="Age">Usia</label>
+                <div class="input-unit">
+                  <input type="number" id="Age" name="Age" min="18" max="100" value="54" required />
+                  <span>thn</span>
+                </div>
+              </div>
+
+              <div class="field col-4">
+                <div class="label-split">
+                  <label for="RestingBP">Tekanan Darah</label>
+                  <label class="micro-check"><input type="checkbox" id="resting_bp_unknown" /><span>N/A</span></label>
+                </div>
+                <div class="input-unit">
+                  <input type="number" id="RestingBP" name="RestingBP" min="60" max="250" value="130" required />
+                  <span>mmHg</span>
+                </div>
+              </div>
+
+              <div class="field col-4">
+                <div class="label-split">
+                  <label for="Cholesterol">Kolesterol</label>
+                  <label class="micro-check"><input type="checkbox" id="cholesterol_unknown" /><span>N/A</span></label>
+                </div>
+                <div class="input-unit">
+                  <input type="number" id="Cholesterol" name="Cholesterol" min="80" max="650" value="225" required />
+                  <span>mg/dL</span>
+                </div>
+              </div>
+
+              <div class="field col-12">
+                <label>Gula Darah Puasa</label>
+                <div class="seg-group">
+                  <label class="seg-item"><input type="radio" name="FastingBS" value="0" checked /><span>Normal (≤ 120 mg/dL)</span></label>
+                  <label class="seg-item"><input type="radio" name="FastingBS" value="1" /><span>Tinggi (&gt; 120 mg/dL)</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 02 -->
+          <div class="sheet-section">
+            <div class="section-kicker">02 / Anamnesis Gejala Dada</div>
+
+            <div class="grid-12">
+              <div class="field col-12">
+                <label>Tipe Nyeri Dada <span class="opt">(ChestPainType)</span></label>
+                <div class="seg-group four">
+                  <label class="seg-item"><input type="radio" name="ChestPainType" value="ATA" checked /><span>ATA</span></label>
+                  <label class="seg-item"><input type="radio" name="ChestPainType" value="NAP" /><span>NAP</span></label>
+                  <label class="seg-item"><input type="radio" name="ChestPainType" value="TA" /><span>TA</span></label>
+                  <label class="seg-item"><input type="radio" name="ChestPainType" value="ASY" /><span>ASY</span></label>
+                </div>
+                <div class="field-caption" id="chest-pain-caption">ATA (Atypical Angina) — Nyeri dada tidak khas, sebagian muncul saat aktivitas.</div>
+              </div>
+
+              <div class="field col-12">
+                <label>Angina Saat Aktivitas / Olahraga</label>
+                <div class="seg-group">
+                  <label class="seg-item"><input type="radio" name="ExerciseAngina" value="N" checked /><span>Tidak (N)</span></label>
+                  <label class="seg-item"><input type="radio" name="ExerciseAngina" value="Y" /><span>Ya, muncul nyeri dada (Y)</span></label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 03 -->
+          <div class="sheet-section">
+            <div class="section-kicker">03 / Rekam EKG &amp; Tes Beban</div>
+
+            <div class="grid-12">
+              <div class="field col-12">
+                <label>EKG Istirahat <span class="opt">(RestingECG)</span></label>
+                <div class="seg-group three">
+                  <label class="seg-item"><input type="radio" name="RestingECG" value="Normal" checked /><span>Normal</span></label>
+                  <label class="seg-item"><input type="radio" name="RestingECG" value="ST" /><span>Kelainan ST-T</span></label>
+                  <label class="seg-item"><input type="radio" name="RestingECG" value="LVH" /><span>Hipertrofi LVH</span></label>
+                </div>
+              </div>
+
+              <div class="field col-6">
+                <label for="MaxHR">Detak Jantung Maks.</label>
+                <div class="input-unit">
+                  <input type="number" id="MaxHR" name="MaxHR" min="50" max="230" value="150" required />
+                  <span>bpm</span>
+                </div>
+              </div>
+
+              <div class="field col-6">
+                <label for="Oldpeak">Depresi ST (Oldpeak)</label>
+                <div class="input-unit">
+                  <input type="number" id="Oldpeak" name="Oldpeak" min="-2.6" max="6.2" step="0.1" value="0.5" required />
+                  <span>mm</span>
+                </div>
+              </div>
+
+              <div class="field col-12">
+                <label>Kemiringan Segmen ST <span class="opt">(ST_Slope)</span></label>
+                <div class="slope-grid">
+                  <label class="slope-opt">
+                    <input type="radio" name="ST_Slope" value="Up" checked />
+                    <div class="slope-inner">
+                      <svg viewBox="0 0 42 18" fill="none"><path d="M2 15 L15 14 L40 3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                      <strong>Up</strong>
+                      <span>Menanjak</span>
+                    </div>
+                  </label>
+                  <label class="slope-opt">
+                    <input type="radio" name="ST_Slope" value="Flat" />
+                    <div class="slope-inner">
+                      <svg viewBox="0 0 42 18" fill="none"><path d="M2 9 L40 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                      <strong>Flat</strong>
+                      <span>Datar</span>
+                    </div>
+                  </label>
+                  <label class="slope-opt">
+                    <input type="radio" name="ST_Slope" value="Down" />
+                    <div class="slope-inner">
+                      <svg viewBox="0 0 42 18" fill="none"><path d="M2 3 L15 4 L40 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+                      <strong>Down</strong>
+                      <span>Menurun</span>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="inline-error" id="form-error" hidden></div>
+
+          <div class="form-footer">
+            <span class="form-note">Centang <strong>N/A</strong> bila hasil TD atau kolesterol belum tersedia (otomatis diisi median dataset).</span>
+            <button type="submit" class="btn btn-dark" id="btn-submit">Hitung Risiko</button>
+          </div>
+        </form>
+
+        <!-- Lembar Laporan Diagnostik -->
+        <aside class="report-column">
+          <div class="sheet report-empty no-print" id="result-empty">
+            <div class="empty-kicker">LAPORAN SKRINING</div>
+            <h2>Belum ada hasil pemeriksaan</h2>
+            <p>Lengkapi parameter pasien di sisi kiri atau pilih salah satu contoh kasus di atas untuk melihat estimasi probabilitas dan kontribusi fitur klinis dari model Random Forest.</p>
+            <div class="empty-rules">
+              <div><span>&lt; 35%</span> Risiko rendah (profil cenderung normal)</div>
+              <div><span>35–64%</span> Zona perbatasan, disarankan evaluasi ulang</div>
+              <div><span>≥ 65%</span> Risiko tinggi, prioritas rujukan Sp.JP</div>
+            </div>
+          </div>
+
+          <div class="sheet report-sheet" id="result-card" hidden>
+            <div class="report-accent" id="report-accent"></div>
+
+            <div class="print-only print-masthead">
+              <strong>KardioLab — Ringkasan Skrining Risiko Penyakit Jantung</strong>
+              <span>Model: Random Forest (300 Pohon, SMOTE) · Praktikum Penambangan Data Kelompok 4</span>
+            </div>
+
+            <div class="report-head">
+              <div>
+                <div class="report-kicker" id="res-meta">HASIL SKRINING</div>
+                <h2 class="report-patient" id="res-patient-name">Pasien</h2>
+              </div>
+              <span class="verdict-tag" id="res-triage-pill">Normal</span>
+            </div>
+
+            <!-- Skor Utama + Penggaris Spektrum -->
+            <div class="score-block">
+              <div class="score-row">
+                <div class="score-figure" id="res-risk-pct">0,0%</div>
+                <div class="score-desc">
+                  <div class="score-label">Probabilitas Risiko Jantung</div>
+                  <p id="res-triage-summary"></p>
+                </div>
+              </div>
+
+              <div class="spectrum">
+                <div class="spectrum-track">
+                  <div class="zone zone-low"></div>
+                  <div class="zone zone-mod"></div>
+                  <div class="zone zone-high"></div>
+                  <div class="spectrum-pin" id="spectrum-pin" style="left: 0%"></div>
+                </div>
+                <div class="spectrum-ticks">
+                  <span>0%</span>
+                  <span style="left:35%">35%</span>
+                  <span style="left:50%">50%</span>
+                  <span style="left:65%">65%</span>
+                  <span>100%</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Strip Metrik 3 Kolom -->
+            <div class="readout-strip">
+              <div>
+                <span class="readout-k">Klasifikasi (≥50%)</span>
+                <strong class="readout-v" id="res-binary-label">-</strong>
+              </div>
+              <div>
+                <span class="readout-k">Voting 300 Pohon</span>
+                <strong class="readout-v mono" id="res-tree-votes">-</strong>
+              </div>
+              <div>
+                <span class="readout-k">Engine Inferensi</span>
+                <strong class="readout-v mono" id="res-engine-mode">Random Forest</strong>
+              </div>
+            </div>
+
+            <div class="notice-strip" id="res-imputation-notice" hidden></div>
+
+            <!-- Ringkasan Parameter -->
+            <div class="report-block">
+              <div class="block-head">
+                <h3>Parameter Tercatat</h3>
+              </div>
+              <div class="param-line" id="res-vital-chips"></div>
+            </div>
+
+            <!-- Tabel Kontribusi Lokal -->
+            <div class="report-block">
+              <div class="block-head">
+                <h3>Faktor Penggerak Prediksi</h3>
+                <span class="block-meta">Delta probabilitas vs referensi normal</span>
+              </div>
+              <table class="factor-table">
+                <thead>
+                  <tr>
+                    <th>Parameter</th>
+                    <th>Nilai</th>
+                    <th class="num">Dampak</th>
+                  </tr>
+                </thead>
+                <tbody id="res-factor-list"></tbody>
+              </table>
+            </div>
+
+            <!-- Tindak Lanjut -->
+            <div class="report-block">
+              <div class="block-head">
+                <h3>Catatan Tindak Lanjut</h3>
+              </div>
+              <div class="rec-list" id="res-rec-list"></div>
+            </div>
+
+            <div class="report-foot no-print">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-print-report">Cetak / Simpan PDF</button>
+              <span class="foot-status">Tercatat di Riwayat</span>
+            </div>
+
+            <p class="disclaimer">
+              Hasil ini merupakan keluaran model pembelajaran mesin untuk skrining awal dan keperluan akademik, bukan diagnosis medis pengganti pemeriksaan dokter.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: BATCH CSV ==================== -->
+    <section class="tab-panel" id="tab-batch">
+      <div class="page-head">
+        <div>
+          <h1>Skrining Massal (CSV)</h1>
+          <p class="lead">Proses data antrean poli atau hasil medical check-up hingga 500 pasien dalam sekali unggah.</p>
+        </div>
+        <div class="head-actions">
+          <a class="btn btn-outline btn-sm" href="./contoh_pasien_skrining.csv" download="contoh_pasien_skrining.csv">Unduh Template CSV</a>
+          <button type="button" class="btn btn-dark btn-sm" id="btn-run-sample-batch">Muat Demo 10 Pasien</button>
+        </div>
+      </div>
+
+      <div class="sheet upload-bar" id="csv-dropzone">
+        <input type="file" id="csv-file-input" accept=".csv" hidden />
+        <div class="upload-copy">
+          <strong>Unggah berkas CSV pasien</strong> — seret file ke area ini atau <button type="button" class="inline-link" id="btn-choose-csv">pilih dari perangkat</button>.
+          <span class="upload-cols">Kolom wajib: Age, Sex, ChestPainType, RestingBP, Cholesterol, FastingBS, RestingECG, MaxHR, ExerciseAngina, Oldpeak, ST_Slope</span>
+        </div>
+      </div>
+      <div class="inline-error" id="batch-error" hidden></div>
+
+      <div id="batch-results-area" hidden>
+        <div class="metric-strip four" id="batch-kpi-grid"></div>
+        <div class="notice-strip" id="batch-imputation-notice" hidden></div>
+
+        <div class="sheet table-sheet">
+          <div class="table-bar">
+            <div class="bar-left">
+              <strong id="batch-table-title">Hasil Batch</strong>
+              <div class="filter-links" id="batch-filters">
+                <button class="filter-link active" data-filter="all">Semua</button>
+                <button class="filter-link" data-filter="high">Tinggi</button>
+                <button class="filter-link" data-filter="moderate">Perbatasan</button>
+                <button class="filter-link" data-filter="low">Rendah</button>
+              </div>
+            </div>
+            <div class="bar-right">
+              <input type="search" id="batch-search" class="search-box" placeholder="Cari ID pasien..." />
+              <button type="button" class="btn btn-outline btn-sm" id="btn-export-batch-csv">Ekspor CSV</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="clean-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Usia / JK</th>
+                  <th>Nyeri</th>
+                  <th>TD / Kol</th>
+                  <th>MaxHR</th>
+                  <th>Oldpeak</th>
+                  <th>Slope</th>
+                  <th>Risiko</th>
+                  <th>Triase</th>
+                  <th class="num">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="batch-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: RIWAYAT ==================== -->
+    <section class="tab-panel" id="tab-history">
+      <div class="page-head">
+        <div>
+          <h1>Riwayat Sesi</h1>
+          <p class="lead">Daftar skrining pasien yang dilakukan pada sesi peramban ini.</p>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="btn btn-outline btn-sm" id="btn-export-history">Ekspor CSV</button>
+          <button type="button" class="text-btn" id="btn-clear-history">Hapus Semua</button>
+        </div>
+      </div>
+
+      <div class="sheet table-sheet">
+        <div id="history-empty" class="empty-table">
+          Belum ada catatan skrining. Jalankan analisis pada tab <strong>Skrining</strong> untuk mulai merekam hasil.
+        </div>
+        <div class="table-wrap" id="history-table-wrap" hidden>
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>Waktu</th>
+                <th>Pasien</th>
+                <th>Usia / JK</th>
+                <th>Nyeri</th>
+                <th>ST Slope / Oldpeak</th>
+                <th>Risiko</th>
+                <th>Triase</th>
+                <th class="num">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="history-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: EVALUASI MODEL ==================== -->
+    <section class="tab-panel" id="tab-model">
+      <div class="page-head">
+        <div>
+          <h1>Evaluasi &amp; Perbandingan Model</h1>
+          <p class="lead">Benchmark enam algoritma klasifikasi sebelum dan sesudah SMOTE pada dataset Heart Failure Prediction (n = 918, data uji = 184).</p>
+        </div>
+      </div>
+
+      <!-- Strip Metrik 5 Kolom -->
+      <div class="metric-strip five" id="model-hero-kpis"></div>
+
+      <!-- Dua Grafik Ilmiah -->
+      <div class="eval-two">
+        <div class="sheet chart-sheet">
+          <div class="chart-head">
+            <h3>Akurasi Sebelum vs Sesudah SMOTE</h3>
+            <span>6 algoritma · data uji 184 pasien</span>
+          </div>
+          <div id="chart-smote-compare" class="svg-host"></div>
+        </div>
+
+        <div class="sheet chart-sheet">
+          <div class="chart-head">
+            <h3>Top-10 Feature Importance</h3>
+            <span>Random Forest (pasca-SMOTE)</span>
+          </div>
+          <div id="chart-feature-importance" class="svg-host"></div>
+        </div>
+      </div>
+
+      <!-- Tabel Benchmark 6 Model -->
+      <div class="sheet table-sheet" style="margin-bottom: 20px;">
+        <div class="table-bar">
+          <strong>Benchmark Enam Model (Sesudah SMOTE)</strong>
+          <span class="muted-meta">Diurutkan berdasarkan Accuracy &amp; ROC-AUC</span>
+        </div>
+        <div class="table-wrap">
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Algoritma</th>
+                <th class="num">Pra-SMOTE</th>
+                <th class="num">Pasca-SMOTE</th>
+                <th class="num">Selisih</th>
+                <th class="num">Precision</th>
+                <th class="num">Recall</th>
+                <th class="num">F1-Score</th>
+                <th class="num">ROC-AUC</th>
+              </tr>
+            </thead>
+            <tbody id="model-comparison-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Confusion Matrix & ROC -->
+      <div class="eval-two">
+        <div class="sheet chart-sheet">
+          <div class="chart-head">
+            <h3>Confusion Matrix</h3>
+            <select id="cm-model-select" class="select-clean" aria-label="Pilih model"></select>
+          </div>
+          <div id="cm-host"></div>
+        </div>
+
+        <div class="sheet chart-sheet">
+          <div class="chart-head">
+            <h3>Kurva ROC (Sesudah SMOTE)</h3>
+            <span>True Positive Rate vs False Positive Rate</span>
+          </div>
+          <div id="chart-roc-curve" class="svg-host"></div>
+        </div>
+      </div>
+
+      <!-- Catatan Pemilihan Model & Pipeline -->
+      <div class="sheet notes-sheet">
+        <div class="notes-grid">
+          <div>
+            <div class="section-kicker">Alasan Pemilihan Random Forest</div>
+            <ol class="rationale-list">
+              <li><strong>Performa tertinggi di data uji:</strong> Akurasi 89,13% dan ROC-AUC 0,9406, unggul di atas XGBoost, Logistic Regression, SVM, Stacking Metamodel, dan Decision Tree.</li>
+              <li><strong>Sensitivitas medis seimbang:</strong> Precision dan Recall sama-sama 90,20% (hanya 10 False Negative dari 102 kasus berisiko), penting untuk meminimalkan kasus jantung yang terlewat.</li>
+              <li><strong>Generalisasi konsisten:</strong> 5-Fold Stratified Cross-Validation mencapai rata-rata 87,19% (± 2,24%) pada data latih hasil SMOTE.</li>
+              <li><strong>Selaras secara klinis:</strong> Fitur paling dominan (<code>ST_Slope</code>, <code>MaxHR</code>, <code>Oldpeak</code>, <code>Cholesterol</code>, <code>ExerciseAngina</code>) sesuai dengan indikator kardiologi.</li>
+            </ol>
+          </div>
+          <div class="pipeline-col">
+            <div class="section-kicker">Ringkasan Pipeline &amp; Acuan</div>
+            <div class="pipe-list" id="pipeline-steps-host"></div>
+            <p class="citation-line" id="citation-box"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer no-print">
+    <div class="container footer-inner">
+      <span>KardioLab — Deployment Model Random Forest · Praktikum Penambangan Data Kelompok 4</span>
+      <span>Acuan: Mahmud et al. (2023), <em>Diagnostics</em> 13(15):2540</span>
+    </div>
+  </footer>
+
+  <script src="./rf_engine.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>

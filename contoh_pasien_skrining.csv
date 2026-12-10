@@ -1,0 +1,11 @@
+PatientID,Age,Sex,ChestPainType,RestingBP,Cholesterol,FastingBS,RestingECG,MaxHR,ExerciseAngina,Oldpeak,ST_Slope
+PS-001,40,M,ATA,128,210,0,Normal,172,N,0.0,Up
+PS-002,58,M,ASY,148,274,1,ST,116,Y,2.0,Flat
+PS-003,47,F,NAP,124,195,0,Normal,162,N,0.2,Up
+PS-004,63,M,ASY,160,302,1,LVH,108,Y,2.6,Down
+PS-005,52,F,ATA,132,230,0,Normal,150,N,0.6,Flat
+PS-006,34,F,ATA,114,182,0,Normal,180,N,0.0,Up
+PS-007,65,M,TA,145,255,0,LVH,125,Y,1.8,Flat
+PS-008,49,M,NAP,136,240,0,Normal,144,N,1.0,Flat
+PS-009,55,F,ASY,142,0,1,ST,118,Y,1.5,Flat
+PS-010,43,M,NAP,122,204,0,Normal,168,N,0.0,Up
