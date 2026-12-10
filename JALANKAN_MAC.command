@@ -3,7 +3,7 @@ set -e
 cd "$(dirname "$0")"
 
 echo "============================================================"
-echo "  KardioLab — Skrining Risiko Penyakit Jantung (PPD Kel. 4)"
+echo "  KardioLab (Streamlit) — Skrining Risiko Penyakit Jantung"
 echo "============================================================"
 
 if [ ! -d ".venv" ]; then
@@ -13,6 +13,5 @@ if [ ! -d ".venv" ]; then
   .venv/bin/pip install -r requirements.txt
 fi
 
-echo "[2/2] Menyalakan server web di http://127.0.0.1:8000 ..."
-(sleep 2 && open "http://127.0.0.1:8000") &
-.venv/bin/python app.py
+echo "[2/2] Menyalakan aplikasi Streamlit di http://127.0.0.1:8501 ..."
+.venv/bin/streamlit run streamlit_app.py --server.port 8501

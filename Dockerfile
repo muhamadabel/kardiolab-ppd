@@ -5,13 +5,11 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY app.py train_model.py ./
+COPY streamlit_app.py train_model.py ./
+COPY .streamlit ./.streamlit
 COPY data ./data
 COPY model ./model
-COPY static ./static
 
-ENV HOST=0.0.0.0
-ENV PORT=7860
-EXPOSE 7860
+EXPOSE 8501
 
-CMD ["python", "app.py"]
+CMD ["streamlit", "run", "streamlit_app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]

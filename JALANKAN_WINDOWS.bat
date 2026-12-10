@@ -2,7 +2,7 @@
 cd /d "%~dp0"
 
 echo ============================================================
-echo   KardioLab - Skrining Risiko Penyakit Jantung (PPD Kel. 4)
+echo   KardioLab (Streamlit) - Skrining Risiko Penyakit Jantung
 echo ============================================================
 
 if not exist ".venv" (
@@ -12,7 +12,6 @@ if not exist ".venv" (
     .venv\Scripts\pip.exe install -r requirements.txt
 )
 
-echo [2/2] Menyalakan server web di http://127.0.0.1:8000 ...
-start "" cmd /c "timeout /t 2 /nobreak >nul && start http://127.0.0.1:8000"
-.venv\Scripts\python.exe app.py
+echo [2/2] Menyalakan aplikasi Streamlit di http://127.0.0.1:8501 ...
+.venv\Scripts\streamlit.exe run streamlit_app.py --server.port 8501
 pause

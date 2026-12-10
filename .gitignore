@@ -3,3 +3,7 @@ __pycache__/
 *.pyc
 .DS_Store
 *.zip
+ppt_assets/
+make_ppt_assets.py
+*.pptx
+
